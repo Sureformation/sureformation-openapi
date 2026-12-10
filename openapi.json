@@ -439,7 +439,7 @@
         "/name-check": {
             "get": {
                 "operationId": "nameCheck.get",
-                "description": "`can_proceed` is false when the name is taken or not allowed; a formation cannot be created with it. When\nthe register could not be searched (`checked` false) you may go ahead: we check the name again before\nfiling. Sensitive or restricted words may need extra approval or supporting documents.",
+                "description": "`can_proceed` is false when the name is taken or not allowed; a formation cannot be created with it. When\nthe register could not be searched (`checked` false) you may go ahead: we check the name again before\nfiling. Sensitive or restricted words may need extra approval or supporting documents; `consent_from` names\nthe body to ask when it is known.\n\nStatus `invalid` (both markets) means the name can never be registered as typed, and `message` says why:\ncharacters the register does not accept, a prohibited (offensive) word, or, for the UK, an ending of another\nlegal form (\"Inc\", \"LLC\", \"GmbH\"), an ending that does not suit `company_type` (when sent), or an Irish\nending. UK `same_name_allowed` is true for a name the same as an existing one (`taken` or `similar`): it can still be\nregistered with the group consent of that company.",
                 "summary": "Check a company name",
                 "tags": [
                     "Catalogue"
@@ -463,6 +463,21 @@
                             "type": "string",
                             "minLength": 2,
                             "maxLength": 160
+                        }
+                    },
+                    {
+                        "name": "company_type",
+                        "in": "query",
+                        "description": "UK only, optional. The company type you will form (\"private_shares\", \"private_guarantee\", \"plc\" or \"llp\"):\nwhen given, an ending that does not suit it (for example \"LLP\" on a private company) makes the name invalid.",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/CompanyType"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
                         }
                     }
                 ],

@@ -4,6 +4,8 @@ All notable changes to this package are documented here. The format follows Keep
 
 ## Unreleased
 
+- `GET /name-check`: optional UK `company_type`; UK names can now be `invalid` (a prohibited word, characters the register rejects, a foreign ending such as "Inc" or "GmbH", or an ending that does not suit `company_type`), with the reason in `message`; UK `restricted_words[].consent_from` is filled when known; `PUT /formations/{id}/company` (Ireland) now checks a changed name on the CRO register.
+
 ## 0.1.0 - 2026-12-09
 
 - First release: the OpenAPI 3.1 description of the Sure Formation Partner API (`/v1`), exported from the application.
