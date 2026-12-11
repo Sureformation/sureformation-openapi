@@ -417,6 +417,16 @@
                                                             "currency",
                                                             "included_in_price"
                                                         ]
+                                                    },
+                                                    "addresses": {
+                                                        "type": [
+                                                            "array",
+                                                            "null"
+                                                        ],
+                                                        "description": "Our office addresses this product supplies (ids from GET /v1/office-addresses); null when it supplies none.",
+                                                        "items": {
+                                                            "type": "integer"
+                                                        }
                                                     }
                                                 },
                                                 "required": [
@@ -429,7 +439,8 @@
                                                     "vat_applies",
                                                     "billing_interval",
                                                     "includes",
-                                                    "government_fee"
+                                                    "government_fee",
+                                                    "addresses"
                                                 ]
                                             }
                                         }
@@ -3931,7 +3942,7 @@
         "/formations/{formation}/registered-office": {
             "put": {
                 "operationId": "formations.registeredOffice.update",
-                "description": "UK: registered_office {line_1, line_2, town, county, postcode, country}, business_address (optional).\nIreland: registered_email, and use_office_service, use_agent with agent_number, or registered_office\n{line_1, line_2, town, county, eircode}.",
+                "description": "UK: registered_office {line_1, line_2, town, county, postcode, country}, business_address (optional). Or, when the\norder has one of our registered office products, `use_office_service: true` with an optional `office_address_id`\n(GET /v1/office-addresses) instead of registered_office: we fill in our address and return its id as\n`office_address_id`. Without an id the default is used. `422` if the order has no such product or the id is\nnot one it supplies.\nIreland: registered_email, and use_office_service, use_agent with agent_number, or registered_office\n{line_1, line_2, town, county, eircode}.",
                 "summary": "Update the registered office",
                 "tags": [
                     "Formations"
@@ -3989,7 +4000,7 @@
         "/formations/{formation}/people": {
             "post": {
                 "operationId": "formations.people.create",
-                "description": "An officer, member, shareholder (subscriber), guarantor or person with significant control (beneficial\nowner), with their roles. Returns the person (personal data masked).",
+                "description": "An officer, member, shareholder (subscriber), guarantor or person with significant control (beneficial\nowner), with their roles. Returns the person (personal data masked).\n\nUK individuals can use our service address when the order has one of our service address products:\n`use_service_address_service: true` with an optional `service_address_id` (GET /v1/office-addresses) instead\nof service_address. A residential address is then required. `422` if the order has no such product.",
                 "summary": "Add a person",
                 "tags": [
                     "Formations"
@@ -4415,6 +4426,13 @@
                                                         "service_address_is_registered_office": {
                                                             "type": "boolean"
                                                         },
+                                                        "service_address_id": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ],
+                                                            "description": "Set when the service address is one of ours (use_service_address_service); see GET /v1/office-addresses."
+                                                        },
                                                         "residential_address_provided": {
                                                             "type": "boolean"
                                                         },
@@ -4474,6 +4492,7 @@
                                                         "phone",
                                                         "service_address",
                                                         "service_address_is_registered_office",
+                                                        "service_address_id",
                                                         "residential_address_provided",
                                                         "personal_code_provided",
                                                         "corporate_name",
@@ -4945,6 +4964,13 @@
                                                         "service_address_is_registered_office": {
                                                             "type": "boolean"
                                                         },
+                                                        "service_address_id": {
+                                                            "type": [
+                                                                "integer",
+                                                                "null"
+                                                            ],
+                                                            "description": "Set when the service address is one of ours (use_service_address_service); see GET /v1/office-addresses."
+                                                        },
                                                         "residential_address_provided": {
                                                             "type": "boolean"
                                                         },
@@ -5004,6 +5030,7 @@
                                                         "phone",
                                                         "service_address",
                                                         "service_address_is_registered_office",
+                                                        "service_address_id",
                                                         "residential_address_provided",
                                                         "personal_code_provided",
                                                         "corporate_name",
@@ -5710,6 +5737,145 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/Forbidden"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/office-addresses": {
+            "get": {
+                "operationId": "officeAddresses.list",
+                "description": "The addresses supplied with the UK address products you can order, so you can show your customer the address\nthey will get before they pay. Each lists the product `id`s that supply it and what it can be used for.\nOrder one of those products on the formation, then use the address with `use_office_service` (registered\noffice) or `use_service_address_service` (a person's service address), optionally choosing it by `id`. Without\nan id the default (`is_default`) is used. Ireland is not covered: Irish formations use `use_office_service`.",
+                "summary": "List office addresses",
+                "tags": [
+                    "Partner"
+                ],
+                "parameters": [
+                    {
+                        "name": "product",
+                        "in": "query",
+                        "description": "Only addresses one product supplies: a product `id` from GET /v1/products?market=uk.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 255
+                        }
+                    },
+                    {
+                        "name": "jurisdiction",
+                        "in": "query",
+                        "description": "Only registered offices that can serve this jurisdiction. Service addresses are not limited by jurisdiction.",
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/Jurisdiction"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ]
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "type": "object",
+                                                "properties": {
+                                                    "id": {
+                                                        "type": "string"
+                                                    },
+                                                    "label": {
+                                                        "type": "string"
+                                                    },
+                                                    "address": {
+                                                        "type": "string"
+                                                    },
+                                                    "jurisdictions": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    },
+                                                    "is_default": {
+                                                        "type": "boolean"
+                                                    },
+                                                    "registered_office": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "supplied": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "products": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "supplied",
+                                                            "products"
+                                                        ]
+                                                    },
+                                                    "service_address": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "supplied": {
+                                                                "type": "boolean"
+                                                            },
+                                                            "products": {
+                                                                "type": "array",
+                                                                "items": {
+                                                                    "type": "string"
+                                                                }
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "supplied",
+                                                            "products"
+                                                        ]
+                                                    }
+                                                },
+                                                "required": [
+                                                    "id",
+                                                    "label",
+                                                    "address",
+                                                    "jurisdictions",
+                                                    "is_default",
+                                                    "registered_office",
+                                                    "service_address"
+                                                ]
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
                     },
                     "429": {
                         "$ref": "#/components/responses/RateLimited"
@@ -9683,6 +9849,13 @@
                                             "type": "string"
                                         }
                                     },
+                                    "office_address_id": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ],
+                                        "description": "Set when the registered office is one of our addresses (use_office_service); see GET /v1/office-addresses."
+                                    },
                                     "business_address": {
                                         "type": [
                                             "object",
@@ -9724,6 +9897,7 @@
                                     "jurisdiction",
                                     "registered_email",
                                     "registered_office",
+                                    "office_address_id",
                                     "business_address",
                                     "articles_type",
                                     "sic_codes",
@@ -10128,6 +10302,13 @@
                                         "service_address_is_registered_office": {
                                             "type": "boolean"
                                         },
+                                        "service_address_id": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ],
+                                            "description": "Set when the service address is one of ours (use_service_address_service); see GET /v1/office-addresses."
+                                        },
                                         "residential_address_provided": {
                                             "type": "boolean"
                                         },
@@ -10187,6 +10368,7 @@
                                         "phone",
                                         "service_address",
                                         "service_address_is_registered_office",
+                                        "service_address_id",
                                         "residential_address_provided",
                                         "personal_code_provided",
                                         "corporate_name",
@@ -10750,6 +10932,17 @@
                     "cancelled"
                 ],
                 "title": "Ireland.Enums.FormationStatus"
+            },
+            "Jurisdiction": {
+                "type": "string",
+                "description": "Registered office jurisdiction. Drives the Companies House jurisdiction code (never hard-code GB-ENG).\n",
+                "enum": [
+                    "england_wales",
+                    "wales",
+                    "scotland",
+                    "northern_ireland"
+                ],
+                "title": "Jurisdiction"
             },
             "Market": {
                 "type": "string",

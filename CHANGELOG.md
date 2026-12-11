@@ -2,6 +2,13 @@
 
 All notable changes to this package are documented here. The format follows Keep a Changelog; versions follow SemVer.
 
+## 0.3.0 - 2026-12-11
+
+- `GET /office-addresses`: the UK registered office and service addresses supplied with our address products (query `product`, `jurisdiction`).
+- `GET /products`: each item has `addresses` (office address ids, or `null`).
+- `PUT /formations/{id}/registered-office`: `use_office_service` and `office_address_id` in place of `registered_office`; formations return `company.office_address_id`.
+- People create and update: `use_service_address_service` and `service_address_id`; people return `service_address_id`.
+
 ## 0.2.0 - 2026-12-11
 
 - `GET /products`: packages carry `company_type`; services `null`.
