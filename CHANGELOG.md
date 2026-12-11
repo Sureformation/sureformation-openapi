@@ -2,8 +2,11 @@
 
 All notable changes to this package are documented here. The format follows Keep a Changelog; versions follow SemVer.
 
-## Unreleased
+## 0.2.0 - 2026-12-11
 
+- `GET /products`: packages carry `company_type`; services `null`.
+- `GET /balance`: `balance` is always an integer (`0` when there is no balance yet).
+- `POST /webhook-endpoints`: `enabled: true` is accepted on create (`false` is refused).
 - `GET /name-check`: optional UK `company_type`; UK names can now be `invalid` (a prohibited word, characters the register rejects, a foreign ending such as "Inc" or "GmbH", or an ending that does not suit `company_type`), with the reason in `message`; UK `restricted_words[].consent_from` is filled when known; `PUT /formations/{id}/company` (Ireland) now checks a changed name on the CRO register.
 
 ## 0.1.0 - 2026-12-09
