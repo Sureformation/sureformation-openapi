@@ -7,11 +7,11 @@
     },
     "servers": [
         {
-            "url": "https://api-sandbox.sureformation.co.uk/v1",
+            "url": "https://api-sandbox.sureformation.test/v1",
             "description": "Sandbox: test keys (sf_test_), nothing is filed or charged"
         },
         {
-            "url": "https://api.sureformation.co.uk/v1",
+            "url": "https://api.sureformation.test/v1",
             "description": "Live: live keys (sf_live_)"
         }
     ],
@@ -5886,7 +5886,7 @@
         "/sandbox/formations/{formation}/simulate": {
             "post": {
                 "operationId": "sandbox.formations.simulate",
-                "description": "Moves a submitted formation through review and the registry to `outcome` (approved, changes_requested,\nincorporated or rejected), firing the same webhooks as the live service. `incorporated` sets a test company\nnumber and attaches a placeholder certificate. `note` is the reason for changes_requested and rejected.",
+                "description": "Moves a submitted formation through review and the registry to `outcome` (approved, changes_requested,\nincorporated or rejected), firing the same webhooks as the live service. `incorporated` sets a test company\nnumber and attaches a placeholder certificate; an Irish company's officers get test CRO relationship ids (for\nB10), and `incorporated_on` backdates the company and its first filing dates. `note` is the reason for\nchanges_requested and rejected.",
                 "summary": "Simulate a formation outcome (sandbox)",
                 "tags": [
                     "Sandbox"
@@ -5923,6 +5923,14 @@
                                             "null"
                                         ],
                                         "maxLength": 1000
+                                    },
+                                    "incorporated_on": {
+                                        "type": [
+                                            "string",
+                                            "null"
+                                        ],
+                                        "format": "date",
+                                        "description": "Only with `outcome` \"incorporated\": backdate the company (up to 3 years), so its first confirmation statement, accounts or annual return is already due."
                                     }
                                 },
                                 "required": [
@@ -6029,6 +6037,89 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/FilingResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/sandbox/companies/{company}/simulate": {
+            "post": {
+                "operationId": "sandbox.companies.simulate",
+                "description": "Plays our team's check on an Irish company you added by number while its `claim_status` is \"pending\":\n`claim_verified` verifies the claim and returns the company; `claim_rejected` releases it, removing the company\nfrom your account (204 No Content). Each fires the same `company.claim_verified` or `company.claim_rejected`\nwebhook as the live service. A claim cannot be rejected once something was paid for or requested on the company.",
+                "summary": "Simulate a company claim decision (sandbox)",
+                "tags": [
+                    "Sandbox"
+                ],
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "outcome": {
+                                        "type": "string",
+                                        "enum": [
+                                            "claim_verified",
+                                            "claim_rejected"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "outcome"
+                                ]
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "200": {
+                        "description": "`CompanyResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CompanyResource"
                                         }
                                     },
                                     "required": [
@@ -6306,7 +6397,7 @@
             },
             "post": {
                 "operationId": "companies.serviceRequests.create",
-                "description": "`type` and the `answers` and `files` it takes come from GET /v1/companies/{id}/services. Send JSON, or\nmultipart/form-data when there are files (`answers[field]`, `files[field]`; PDF, Word or images, up to 10 MB\neach). Sending the same type again while the earlier request is unpaid updates that request. Nothing is\ncharged until you submit.",
+                "description": "`type` and the `answers` and `files` it takes come from GET /v1/companies/{id}/services. Send JSON, or\nmultipart/form-data when there are files (`answers[field]`, `files[field]`; PDF, Word or images, up to 10 MB\neach). Sending the same type again while the earlier request is unpaid updates that request. Nothing is\ncharged until you submit.\n\nExample, a UK strike-off (DS01):\n`{\"type\": \"company_dissolution\", \"answers\": {\"last_traded_on\": \"2026-08-31\", \"all_directors_agree\": \"yes\",\n\"notes\": \"No assets or debts.\"}}`. A strike-off is refused with 422 `service_not_available` when\n`last_traded_on` is less than 3 months ago (`detail` gives the first date the company can apply), when\n`all_directors_agree` is \"no\", or when the company changed its name in the last 3 months (or a change is in\nprogress). Once paid, `service_request.updated` webhooks follow our team's work on it.",
                 "summary": "Create a service request",
                 "tags": [
                     "Service requests"
@@ -8927,6 +9018,7 @@
                     },
                     "officers": {
                         "type": "array",
+                        "description": "Ireland: `relationship_id` is the CRO's id for the appointment, sent as B10's `officer_id` and\n`signatory_id` (null until the next register sync for an officer we formed or appointed). UK:\n`birth_month` and `birth_year` as Companies House publishes them, when known.",
                         "items": {
                             "type": "object",
                             "properties": {
@@ -8939,6 +9031,24 @@
                                 "appointed_on": {
                                     "type": [
                                         "string",
+                                        "null"
+                                    ]
+                                },
+                                "relationship_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "birth_month": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "birth_year": {
+                                    "type": [
+                                        "integer",
                                         "null"
                                     ]
                                 }

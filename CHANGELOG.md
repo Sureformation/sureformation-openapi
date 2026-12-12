@@ -2,6 +2,13 @@
 
 All notable changes to this package are documented here. The format follows Keep a Changelog; versions follow SemVer.
 
+## 0.4.0 - 2026-12-13
+
+- `POST /sandbox/companies/{id}/simulate` (sandbox): `outcome` `claim_verified` (returns the company) or `claim_rejected` (204, the company is removed).
+- `POST /sandbox/formations/{id}/simulate`: `incorporated_on` (YYYY-MM-DD, up to 3 years ago, with `incorporated` only) backdates the company and its first filing dates. Simulated Irish incorporations give officers test CRO relationship ids.
+- Companies: each officer has `relationship_id` (Ireland) or `birth_month` and `birth_year` (UK).
+- `POST /companies/{id}/service-requests`: a DS01 example and the strike-off refusal rules.
+
 ## 0.3.0 - 2026-12-11
 
 - `GET /office-addresses`: the UK registered office and service addresses supplied with our address products (query `product`, `jurisdiction`).
