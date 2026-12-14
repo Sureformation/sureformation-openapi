@@ -2,6 +2,13 @@
 
 All notable changes to this package are documented here. The format follows Keep a Changelog; versions follow SemVer.
 
+## 0.5.0 - 2026-12-14
+
+- `POST /companies/{id}/refresh`: re-reads the register (Companies House or the CRO); 429 `too_many_refreshes` within 10 minutes, 503 `register_unavailable`, 422 `company_not_found`.
+- `GET /companies/{id}/filings/B1/prefill` (Irish companies): every B1 `data` field with the value a new B1 starts from, read fresh from the CRO; 503 `register_unavailable`.
+- New webhook event `company.updated`: the company resource plus `changed`, the fields that changed.
+- Sandbox: stand-in Companies House (ST000001 to ST999999) and CRO (800000 to 899999, agents 700000 to 700099) registers answer imports, refreshes, agent look-ups and the B1 prefill.
+
 ## 0.4.0 - 2026-12-13
 
 - `POST /sandbox/companies/{id}/simulate` (sandbox): `outcome` `claim_verified` (returns the company) or `claim_rejected` (204, the company is removed).

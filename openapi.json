@@ -1331,6 +1331,64 @@
                 }
             }
         },
+        "/companies/{company}/refresh": {
+            "post": {
+                "operationId": "companies.refresh.create",
+                "description": "Reads the company again from Companies House (UK) or the CRO (Ireland) and updates its register details:\noffice, officers, status, type and the filing dates. Returns the updated company. When anything changed you\nalso get a `company.updated` webhook listing the changed fields (and `company.status_changed` for a new\nstatus). Once per company every 10 minutes (429 with Retry-After). If the register cannot be read the company\nis left unchanged (503 `register_unavailable`); 422 `company_not_found` when it is no longer on the register.",
+                "summary": "Refresh a company from its register",
+                "tags": [
+                    "Companies"
+                ],
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`CompanyResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/CompanyResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/Conflict"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
         "/customers": {
             "get": {
                 "operationId": "customers.list",
@@ -2590,6 +2648,151 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationFailed"
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/RateLimited"
+                    }
+                }
+            }
+        },
+        "/companies/{company}/filings/B1/prefill": {
+            "get": {
+                "operationId": "companies.filings.b1Prefill.list",
+                "description": "Irish companies only. What our B1 form fills in from the CRO, read fresh: `register_directors`,\n`register_secretaries`, `register_office`, `has_register_members` and `members` (the members and their\nholdings), `annual_return_date` and `made_up_to`, `last_return_date`, the last financial year\n(`financial_year_from`, `financial_year_to`) and every other B1 field with the value a new B1 starts\nwith. The keys are the B1 `data` fields of GET /v1/companies/{id}/services, so values can be sent back\nunchanged with POST /v1/companies/{id}/filings. Nothing is saved. 503 `register_unavailable` when the CRO\nregister cannot be read.",
+                "summary": "Prefill an annual return (B1)",
+                "tags": [
+                    "Filings"
+                ],
+                "parameters": [
+                    {
+                        "name": "company",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Every B1 field with the value a new B1 starts from; the main register fields are listed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "object",
+                                            "properties": {
+                                                "register_loaded": {
+                                                    "type": "boolean"
+                                                },
+                                                "register_directors": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "register_secretaries": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "register_office": {
+                                                    "type": "string"
+                                                },
+                                                "has_register_members": {
+                                                    "type": "boolean"
+                                                },
+                                                "members": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "first_name": {
+                                                                "type": "string"
+                                                            },
+                                                            "last_name": {
+                                                                "type": "string"
+                                                            },
+                                                            "address": {
+                                                                "type": "string"
+                                                            },
+                                                            "share_class": {
+                                                                "type": "string"
+                                                            },
+                                                            "shares": {
+                                                                "type": "string"
+                                                            },
+                                                            "past": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "first_name",
+                                                            "last_name",
+                                                            "address",
+                                                            "share_class",
+                                                            "shares",
+                                                            "past"
+                                                        ]
+                                                    }
+                                                },
+                                                "annual_return_date": {
+                                                    "type": "string"
+                                                },
+                                                "made_up_to": {
+                                                    "type": "string"
+                                                },
+                                                "first_return_date": {
+                                                    "type": "string"
+                                                },
+                                                "last_return_date": {
+                                                    "type": "string"
+                                                },
+                                                "financial_year_from": {
+                                                    "type": "string"
+                                                },
+                                                "financial_year_to": {
+                                                    "type": "string"
+                                                },
+                                                "return_kind": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "register_loaded",
+                                                "register_directors",
+                                                "register_secretaries",
+                                                "register_office",
+                                                "has_register_members",
+                                                "members",
+                                                "annual_return_date",
+                                                "made_up_to",
+                                                "first_return_date",
+                                                "last_return_date",
+                                                "financial_year_from",
+                                                "financial_year_to",
+                                                "return_kind"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/Unauthenticated"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/Forbidden"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/NotFound"
                     },
                     "429": {
                         "$ref": "#/components/responses/RateLimited"
@@ -6795,6 +6998,7 @@
                                                 "payment.failed",
                                                 "balance.low",
                                                 "company.status_changed",
+                                                "company.updated",
                                                 "company.confirmation_statement_due",
                                                 "company.accounts_due",
                                                 "company.claim_verified",
@@ -6802,7 +7006,7 @@
                                             ]
                                         },
                                         "minItems": 1,
-                                        "maxItems": 21
+                                        "maxItems": 22
                                     },
                                     "description": {
                                         "type": [
@@ -7071,6 +7275,7 @@
                                                 "payment.failed",
                                                 "balance.low",
                                                 "company.status_changed",
+                                                "company.updated",
                                                 "company.confirmation_statement_due",
                                                 "company.accounts_due",
                                                 "company.claim_verified",
@@ -7078,7 +7283,7 @@
                                             ]
                                         },
                                         "minItems": 1,
-                                        "maxItems": 21
+                                        "maxItems": 22
                                     },
                                     "description": {
                                         "type": [
@@ -7385,6 +7590,7 @@
                                 "payment.failed",
                                 "balance.low",
                                 "company.status_changed",
+                                "company.updated",
                                 "company.confirmation_statement_due",
                                 "company.accounts_due",
                                 "company.claim_verified",
@@ -8654,6 +8860,67 @@
                 "security": []
             }
         },
+        "company.updated": {
+            "post": {
+                "operationId": "webhooks.company.updated",
+                "description": "A company's register details changed after a register refresh (POST /v1/companies/{id}/refresh) or one of our own register syncs: the payload holds the company as GET /v1/companies/{id} returns it, and `changed` lists the fields that changed. Verify the Sureformation-Signature header before acting on it, and answer with any 2xx within 10 seconds.",
+                "summary": "company.updated",
+                "tags": [
+                    "Webhooks"
+                ],
+                "parameters": [
+                    {
+                        "name": "Sureformation-Signature",
+                        "in": "header",
+                        "required": true,
+                        "description": "t=<unix time>,v1=<hex HMAC-SHA256 of \"<t>.<raw body>\" with the endpoint secret>. During a secret rotation there is a second v1; accept any match, and reject a t more than five minutes old.",
+                        "schema": {
+                            "type": "string",
+                            "examples": [
+                                "t=1762425600,v1=5257a869e7ecebeda32affa62cdca3fa51cad7e77a0e56ff536d0ce8e108d8bd"
+                            ]
+                        }
+                    },
+                    {
+                        "name": "Sureformation-Event-Id",
+                        "in": "header",
+                        "required": true,
+                        "description": "The event id, as in the body: use it to ignore repeats.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "Sureformation-Event-Type",
+                        "in": "header",
+                        "required": true,
+                        "description": "The event type, as in the body.",
+                        "schema": {
+                            "type": "string",
+                            "enum": [
+                                "company.updated"
+                            ]
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/Event"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "Any 2xx status acknowledges the event; anything else (or no answer within 10 seconds) is retried."
+                    }
+                },
+                "security": []
+            }
+        },
         "company.confirmation_statement_due": {
             "post": {
                 "operationId": "webhooks.company.confirmation_statement_due",
@@ -9333,6 +9600,7 @@
                             "payment.failed",
                             "balance.low",
                             "company.status_changed",
+                            "company.updated",
                             "company.confirmation_statement_due",
                             "company.accounts_due",
                             "company.claim_verified",
